@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      - name: Test the interface
+        run: npm test
+
+      - name: Build the interface
+        run: npm run build
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Test the tracker
+        run: cargo test --workspace --locked
+
+      - name: Build the installer
+        run: npx tauri build --ci -- --locked
+
+      - name: Install, start and uninstall
+        shell: pwsh
+        run: ./.github/smoke-test.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Screentime-Windows-installer
+          path: target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
