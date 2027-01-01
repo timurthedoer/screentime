@@ -6,5 +6,7 @@ pub mod accounting;
 pub mod categories;
 pub mod demo;
 pub mod domain;
+pub mod limits;
+pub mod password;
 pub mod settings;
 pub mod store;

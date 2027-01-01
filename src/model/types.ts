@@ -13,7 +13,9 @@ export const CATEGORIES = [
 
 export type Category = (typeof CATEGORIES)[number];
 export type Language = 'ru' | 'en';
+export type Theme = 'light' | 'dark' | 'system';
 export type Mode = 'week' | 'day';
+export type LimitKind = 'app' | 'site' | 'category';
 
 export interface Item {
   id: number;
@@ -45,6 +47,7 @@ export interface Settings {
   reduceMotion: boolean;
   welcomeDone: boolean;
   trayHintShown: boolean;
+  theme: Theme;
 }
 
 export interface Status {
@@ -52,4 +55,35 @@ export interface Status {
   demo: boolean;
   autostart: boolean;
   version: string;
+  hasPassword: boolean;
+}
+
+export interface Limit {
+  id: number;
+  kind: LimitKind;
+  itemId: number | null;
+  category: Category | null;
+  uncategorised: boolean;
+  minutes: number;
+}
+
+export interface LimitStatus {
+  limit: Limit;
+  name: string;
+  usedMs: number;
+  extraMs: number;
+}
+
+export interface BlockView {
+  active: boolean;
+  limitId: number;
+  name: string;
+  kind: string;
+  waitRemainingMs: number;
+  waitReady: boolean;
+  extraMinutes: number;
+  hasPassword: boolean;
+  language: Language;
+  theme: Theme;
+  reduceMotion: boolean;
 }

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod block;
 mod commands;
 mod shell;
 mod state;
@@ -47,6 +48,14 @@ fn main() {
             commands::save_settings,
             commands::set_demo,
             commands::set_autostart,
+            commands::list_items,
+            commands::list_limits,
+            commands::save_limit,
+            commands::delete_limit,
+            commands::set_password,
+            commands::get_block,
+            commands::unlock_with_password,
+            commands::unlock_after_wait,
         ])
         .setup(|app| setup(app.handle()))
         .on_window_event(|window, event| {
@@ -91,9 +100,10 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn Error>> {
         store: Mutex::new(store),
         demo: Mutex::new(demo),
         settings: Mutex::new(settings),
+        block: Mutex::new(None),
     });
     app.manage(state.clone());
-    app.manage(Mutex::new(Some(Tracker::start(state)?)));
+    app.manage(Mutex::new(Some(Tracker::start(app.clone(), state)?)));
 
     shell::create_tray(app, language)?;
     if !has_flag(HIDDEN) {

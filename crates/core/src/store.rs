@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::accounting::Usage;
 use crate::categories::{self, Category};
+use crate::limits::{self, Limit, LimitKind, TodayUsage};
 use crate::settings::Settings;
 
 pub type ItemId = i64;
@@ -72,7 +73,8 @@ pub struct Store {
 
 pub type Result<T> = rusqlite::Result<T>;
 
-const MIGRATIONS: &[&str] = &["
+const MIGRATIONS: &[&str] = &[
+    "
     CREATE TABLE items (
         id       INTEGER PRIMARY KEY,
         kind     TEXT NOT NULL CHECK (kind IN ('app', 'site')),
@@ -95,7 +97,24 @@ const MIGRATIONS: &[&str] = &["
         key   TEXT PRIMARY KEY,
         value TEXT NOT NULL
     ) WITHOUT ROWID;
-"];
+",
+    "
+    CREATE TABLE limits (
+        id             INTEGER PRIMARY KEY,
+        kind           TEXT NOT NULL CHECK (kind IN ('app', 'site', 'category')),
+        item_id        INTEGER,
+        category       TEXT,
+        uncategorised  INTEGER NOT NULL DEFAULT 0,
+        minutes        INTEGER NOT NULL
+    );
+    CREATE TABLE unlocks (
+        day      TEXT    NOT NULL,
+        limit_id INTEGER NOT NULL,
+        extra_ms INTEGER NOT NULL,
+        PRIMARY KEY (day, limit_id)
+    ) WITHOUT ROWID;
+",
+];
 
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
@@ -259,6 +278,167 @@ impl Store {
         )?;
         Ok(())
     }
+
+    pub fn password_hash(&self) -> Result<Option<String>> {
+        self.db
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'unlock_hash'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()
+    }
+
+    pub fn set_password_hash(&self, hash: &str) -> Result<()> {
+        self.db.execute(
+            "INSERT INTO settings (key, value) VALUES ('unlock_hash', ?1)
+             ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            [hash],
+        )?;
+        Ok(())
+    }
+
+    pub fn limits(&self) -> Result<Vec<Limit>> {
+        let mut query = self.db.prepare_cached(
+            "SELECT id, kind, item_id, category, uncategorised, minutes FROM limits ORDER BY id",
+        )?;
+        let rows = query.query_map([], read_limit)?;
+        rows.collect()
+    }
+
+    pub fn save_limit(&self, limit: &Limit) -> Result<Limit> {
+        if limit.id == 0 {
+            self.db.execute(
+                "INSERT INTO limits (kind, item_id, category, uncategorised, minutes)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    kind_id(limit.kind),
+                    limit.item_id,
+                    limit.category.map(Category::id),
+                    limit.uncategorised as i64,
+                    limit.minutes,
+                ],
+            )?;
+            let id = self.db.last_insert_rowid();
+            Ok(Limit {
+                id,
+                ..limit.clone()
+            })
+        } else {
+            self.db.execute(
+                "UPDATE limits SET kind = ?2, item_id = ?3, category = ?4, uncategorised = ?5,
+                 minutes = ?6 WHERE id = ?1",
+                params![
+                    limit.id,
+                    kind_id(limit.kind),
+                    limit.item_id,
+                    limit.category.map(Category::id),
+                    limit.uncategorised as i64,
+                    limit.minutes,
+                ],
+            )?;
+            Ok(limit.clone())
+        }
+    }
+
+    pub fn delete_limit(&self, id: i64) -> Result<()> {
+        self.db
+            .execute("DELETE FROM unlocks WHERE limit_id = ?1", [id])?;
+        self.db.execute("DELETE FROM limits WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub fn extra_ms(&self, day: NaiveDate) -> Result<HashMap<i64, u64>> {
+        let mut query = self
+            .db
+            .prepare_cached("SELECT limit_id, extra_ms FROM unlocks WHERE day = ?1")?;
+        let mut extra = HashMap::new();
+        let mut cursor = query.query([day.to_string()])?;
+        while let Some(row) = cursor.next()? {
+            extra.insert(row.get(0)?, row.get::<_, i64>(1)?.max(0) as u64);
+        }
+        Ok(extra)
+    }
+
+    pub fn add_extra_ms(&self, day: NaiveDate, limit_id: i64, ms: u64) -> Result<()> {
+        self.db.execute(
+            "INSERT INTO unlocks (day, limit_id, extra_ms) VALUES (?1, ?2, ?3)
+             ON CONFLICT (day, limit_id) DO UPDATE SET extra_ms = extra_ms + excluded.extra_ms",
+            params![day.to_string(), limit_id, ms as i64],
+        )?;
+        Ok(())
+    }
+
+    pub fn item_by_id(&self, id: ItemId) -> Result<Option<Item>> {
+        self.db
+            .query_row(
+                "SELECT id, kind, key, name, path, category, COALESCE(length(icon), 0) > 0
+                 FROM items WHERE id = ?1",
+                [id],
+                read_item,
+            )
+            .optional()
+    }
+
+    pub fn all_items(&self) -> Result<Vec<Item>> {
+        let mut query = self.db.prepare_cached(
+            "SELECT id, kind, key, name, path, category, COALESCE(length(icon), 0) > 0
+             FROM items ORDER BY name COLLATE NOCASE",
+        )?;
+        let items = query
+            .query_map([], read_item)?
+            .collect::<Result<Vec<_>>>()?;
+        Ok(items)
+    }
+
+    /// Usage for one local day, including category totals used by limits.
+    pub fn today_usage(&self, day: NaiveDate) -> Result<TodayUsage> {
+        let items: HashMap<ItemId, Item> = self
+            .all_items()?
+            .into_iter()
+            .map(|item| (item.id, item))
+            .collect();
+        let mut usage = TodayUsage::default();
+        let mut query = self
+            .db
+            .prepare_cached("SELECT app_id, site_id, ms FROM usage WHERE day = ?1")?;
+        let mut cursor = query.query([day.to_string()])?;
+        while let Some(row) = cursor.next()? {
+            let app: ItemId = row.get(0)?;
+            let site_id: ItemId = row.get(1)?;
+            let ms = row.get::<_, i64>(2)?.max(0) as u64;
+            let site = (site_id != 0).then_some(site_id);
+            let app_category = items.get(&app).and_then(limits::category_of);
+            let site_category = site.and_then(|id| items.get(&id).and_then(limits::category_of));
+            limits::add_slice(&mut usage, app, site, app_category, site_category, ms);
+        }
+        Ok(usage)
+    }
+}
+
+fn kind_id(kind: LimitKind) -> &'static str {
+    match kind {
+        LimitKind::App => "app",
+        LimitKind::Site => "site",
+        LimitKind::Category => "category",
+    }
+}
+
+fn read_limit(r: &rusqlite::Row) -> Result<Limit> {
+    let kind: String = r.get(1)?;
+    let category: Option<String> = r.get(3)?;
+    Ok(Limit {
+        id: r.get(0)?,
+        kind: match kind.as_str() {
+            "site" => LimitKind::Site,
+            "category" => LimitKind::Category,
+            _ => LimitKind::App,
+        },
+        item_id: r.get(2)?,
+        category: category.as_deref().and_then(Category::from_id),
+        uncategorised: r.get::<_, i64>(4)? != 0,
+        minutes: r.get::<_, i64>(5)?.max(0) as u32,
+    })
 }
 
 /// Stored when the user explicitly removes a category that has a default.
@@ -371,5 +551,47 @@ mod tests {
 
         assert_eq!(Store::open(&path).unwrap().settings().unwrap(), settings);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn limits_and_unlocks_survive_and_password_hash_is_not_the_password() {
+        let mut store = Store::open_in_memory().unwrap();
+        let app = store
+            .item(ItemKind::App, "notepad.exe", "Notepad", "")
+            .unwrap();
+        store
+            .add_usage(&usage(day(29), 10, Target { app, site: None }, 90))
+            .unwrap();
+
+        let saved = store
+            .save_limit(&crate::limits::Limit {
+                id: 0,
+                kind: crate::limits::LimitKind::App,
+                item_id: Some(app),
+                category: None,
+                uncategorised: false,
+                minutes: 1,
+            })
+            .unwrap();
+        assert_eq!(store.limits().unwrap(), std::slice::from_ref(&saved));
+
+        let today = store.today_usage(day(29)).unwrap();
+        assert_eq!(today.apps.get(&app).copied(), Some(90_000));
+
+        store.add_extra_ms(day(29), saved.id, 60_000).unwrap();
+        assert_eq!(
+            store.extra_ms(day(29)).unwrap().get(&saved.id),
+            Some(&60_000)
+        );
+
+        let hash = crate::password::hash("secret").unwrap();
+        store.set_password_hash(&hash).unwrap();
+        let stored = store.password_hash().unwrap().unwrap();
+        assert!(!stored.contains("secret"));
+        assert!(crate::password::verify("secret", &stored));
+
+        store.delete_limit(saved.id).unwrap();
+        assert!(store.limits().unwrap().is_empty());
+        assert!(store.extra_ms(day(29)).unwrap().is_empty());
     }
 }

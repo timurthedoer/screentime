@@ -2,6 +2,7 @@
   color-scheme: dark;
   --page: #000;
   --sidebar: #0d0d0f;
+  --sidebar-line: #1a1a1c;
   --card: #1c1c1e;
   --raised: #2c2c2e;
   --line: #323234;
@@ -13,6 +14,32 @@
   --slot-1: #40c8e0;
   --slot-2: #ff9f0a;
   --slot-3: #3a3a3c;
+  --nav-thumb: #242427;
+  --header-seg: #1c1c1e;
+  --seg-text: #d6d6da;
+  --seg-thumb: #636366;
+  --switch-off: #48484a;
+  --hover: #1c1c1e;
+  --round-off: #48484a;
+  --grid: #343436;
+  --tick: #5d5d61;
+  --avg-line: #d1d1d6;
+  --avg-text: #8d8d92;
+  --day-current: #b9b9be;
+  --hover-card: rgb(44 44 46 / 0.96);
+  --hover-row: #c7c7cc;
+  --entry-hover: #232326;
+  --entry-track: #28282b;
+  --entry-rest: #5a5a5e;
+  --chip-hover: #3a3a3c;
+  --menu: #2c2c2e;
+  --menu-line: rgb(255 255 255 / 0.07);
+  --menu-shadow: rgb(0 0 0 / 0.6);
+  --privacy: #c7c7cc;
+  --scroll: #3a3a3c;
+  --demo-text: #d9c19a;
+  --demo-btn: #ffc266;
+  --danger: #ff6961;
 
   /* A spring with a slight overshoot, sampled for CSS. */
   --spring: linear(
@@ -27,6 +54,50 @@
   color: var(--text);
   background: var(--page);
   -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --page: #f2f2f7;
+  --sidebar: #e8e8ed;
+  --sidebar-line: #d8d8de;
+  --card: #fff;
+  --raised: #e5e5ea;
+  --line: #d1d1d6;
+  --text: #1c1c1e;
+  --text-2: #636366;
+  --text-3: #8e8e93;
+  --accent: #007aff;
+  --slot-0: #007aff;
+  --slot-1: #32ade6;
+  --slot-2: #ff9500;
+  --slot-3: #c7c7cc;
+  --nav-thumb: #d8d8de;
+  --header-seg: #e5e5ea;
+  --seg-text: #3a3a3c;
+  --seg-thumb: #fff;
+  --switch-off: #d1d1d6;
+  --hover: #e5e5ea;
+  --round-off: #c7c7cc;
+  --grid: #e5e5ea;
+  --tick: #8e8e93;
+  --avg-line: #8e8e93;
+  --avg-text: #636366;
+  --day-current: #3a3a3c;
+  --hover-card: rgb(255 255 255 / 0.96);
+  --hover-row: #3a3a3c;
+  --entry-hover: #f2f2f7;
+  --entry-track: #e5e5ea;
+  --entry-rest: #aeaeb2;
+  --chip-hover: #d1d1d6;
+  --menu: #fff;
+  --menu-line: rgb(0 0 0 / 0.08);
+  --menu-shadow: rgb(0 0 0 / 0.18);
+  --privacy: #3a3a3c;
+  --scroll: #c7c7cc;
+  --demo-text: #8a6a32;
+  --demo-btn: #9a6b12;
+  --danger: #d70015;
 }
 
 * {
@@ -84,7 +155,7 @@ h2 {
   justify-content: space-between;
   padding: 20px 12px 14px;
   background: var(--sidebar);
-  border-right: 1px solid #1a1a1c;
+  border-right: 1px solid var(--sidebar-line);
 }
 
 .sidebar nav {
@@ -117,7 +188,7 @@ h2 {
   position: absolute;
   inset: 0;
   border-radius: 9px;
-  background: #242427;
+  background: var(--nav-thumb);
 }
 
 .local-note {
@@ -137,7 +208,7 @@ h2 {
   border-radius: 12px;
   background: rgb(255 159 10 / 0.12);
   font-size: 12px;
-  color: #d9c19a;
+  color: var(--demo-text);
 }
 
 .demo-card b {
@@ -155,7 +226,7 @@ h2 {
   padding: 6px;
   border-radius: 8px;
   background: rgb(255 159 10 / 0.18);
-  color: #ffc266;
+  color: var(--demo-btn);
   font-weight: 600;
   transition: background 0.15s;
 }
@@ -176,7 +247,7 @@ main {
 ::-webkit-scrollbar-thumb {
   border: 3px solid var(--page);
   border-radius: 5px;
-  background: #3a3a3c;
+  background: var(--scroll);
 }
 
 .page {
@@ -234,7 +305,7 @@ main {
 }
 
 .page-header .segmented {
-  background: #1c1c1e;
+  background: var(--header-seg);
 }
 
 .segmented button {
@@ -244,7 +315,7 @@ main {
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
-  color: #d6d6da;
+  color: var(--seg-text);
 }
 
 .segmented button > span:last-child {
@@ -260,7 +331,7 @@ main {
   position: absolute;
   inset: 0;
   border-radius: 7px;
-  background: #636366;
+  background: var(--seg-thumb);
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
 }
 
@@ -270,7 +341,7 @@ main {
   width: 42px;
   padding: 2px;
   border-radius: 13px;
-  background: #48484a;
+  background: var(--switch-off);
   transition: background 0.2s;
 }
 
@@ -306,7 +377,7 @@ main {
 }
 
 .period-name:enabled:hover {
-  background: #1c1c1e;
+  background: var(--hover);
 }
 
 .round {
@@ -315,7 +386,7 @@ main {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #1c1c1e;
+  background: var(--hover);
   color: var(--accent);
   transition:
     background 0.15s,
@@ -332,7 +403,7 @@ main {
 }
 
 .round:disabled {
-  color: #48484a;
+  color: var(--round-off);
 }
 
 /* Statistics */
@@ -346,7 +417,7 @@ main {
 
 .error {
   padding-bottom: 12px;
-  color: #ff6961;
+  color: var(--danger);
 }
 
 .chart-card {
@@ -447,7 +518,7 @@ main {
 }
 
 .grid line {
-  stroke: #343436;
+  stroke: var(--grid);
   stroke-width: 1;
   shape-rendering: crispEdges;
 }
@@ -531,7 +602,7 @@ main {
 .average span {
   position: absolute;
   left: calc(100% + 5px);
-  color: #5d5d61;
+  color: var(--tick);
   font-size: 14px;
   line-height: 0;
   white-space: nowrap;
@@ -558,14 +629,14 @@ main {
 }
 
 .average line {
-  stroke: #d1d1d6;
+  stroke: var(--avg-line);
   stroke-width: 1;
   stroke-dasharray: 4 4.6;
 }
 
 .average span {
   bottom: 0;
-  color: #8d8d92;
+  color: var(--avg-text);
 }
 
 .column {
@@ -583,14 +654,14 @@ main {
   position: absolute;
   bottom: 8px;
   left: 5px;
-  color: #5d5d61;
+  color: var(--tick);
   font-size: 14px;
   line-height: 0;
   transition: color 0.25s;
 }
 
 .column-label[data-current='true'] {
-  color: #b9b9be;
+  color: var(--day-current);
 }
 
 .hover-card {
@@ -600,7 +671,7 @@ main {
   min-width: 190px;
   padding: 9px 12px;
   border-radius: 11px;
-  background: rgb(44 44 46 / 0.96);
+  background: var(--hover-card);
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.5);
   font-size: 12px;
   pointer-events: none;
@@ -620,7 +691,7 @@ main {
   align-items: center;
   gap: 7px;
   margin-top: 5px;
-  color: #c7c7cc;
+  color: var(--hover-row);
 }
 
 .hover-row i {
@@ -766,7 +837,7 @@ main {
 }
 
 .entry:hover {
-  background: #232326;
+  background: var(--entry-hover);
 }
 
 .entry-main {
@@ -801,7 +872,7 @@ main {
   margin-top: 7px;
   overflow: hidden;
   border-radius: 3px;
-  background: #28282b;
+  background: var(--entry-track);
 }
 
 .entry-track div {
@@ -814,7 +885,7 @@ main {
 }
 
 .entry-track [data-slot='3'] {
-  background-color: #5a5a5e;
+  background-color: var(--entry-rest);
 }
 
 .item-icon {
@@ -861,7 +932,7 @@ main {
 
 .category-chip:hover,
 .category-chip[aria-expanded='true'] {
-  background: #3a3a3c;
+  background: var(--chip-hover);
   color: var(--text);
 }
 
@@ -889,10 +960,10 @@ svg[data-open='true'] {
   width: 250px;
   padding: 5px;
   border-radius: 12px;
-  background: #2c2c2e;
+  background: var(--menu);
   box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.07),
-    0 14px 44px rgb(0 0 0 / 0.6);
+    0 0 0 1px var(--menu-line),
+    0 14px 44px var(--menu-shadow);
   transform-origin: top right;
 }
 
@@ -1051,7 +1122,7 @@ svg[data-open='true'] {
 
 .privacy {
   padding: 14px 0;
-  color: #c7c7cc;
+  color: var(--privacy);
   line-height: 1.5;
 }
 
@@ -1068,6 +1139,113 @@ svg[data-open='true'] {
   .columns {
     grid-template-columns: 1fr;
   }
+}
+
+/* Limits */
+
+.limits {
+  max-width: 760px;
+}
+
+.limit-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  padding: 12px 0;
+}
+
+.limit-row + .limit-row,
+.limit-form {
+  border-top: 1px solid var(--line);
+}
+
+.limit-row b {
+  font-weight: 600;
+}
+
+.limit-meta {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.limit-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.limit-form {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0 16px;
+}
+
+.limit-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.limit-form select,
+.limit-form input,
+.password-field {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.limit-form .row,
+.password-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+/* Block screen */
+
+.block-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 32px;
+  background: var(--page);
+  text-align: center;
+}
+
+.block-card {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+
+.block-card h1 {
+  font-size: 32px;
+}
+
+.block-card p {
+  color: var(--text-2);
+  max-width: 36ch;
+}
+
+.block-wait {
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  letter-spacing: -0.04em;
+}
+
+.block-card .password-field {
+  text-align: center;
 }
 
 [data-motion='reduced'] *,
