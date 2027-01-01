@@ -353,12 +353,6 @@ main {
   padding: 20px 18px 12px;
 }
 
-/* Lifts the hover card over the sticky header. */
-.chart-card:has(.hover-card) {
-  position: relative;
-  z-index: 6;
-}
-
 .chart-heading {
   color: var(--text-2);
   font-size: 17px;
@@ -601,7 +595,7 @@ main {
 
 .hover-card {
   position: absolute;
-  bottom: calc(100% + 8px);
+  top: 6px;
   z-index: 4;
   min-width: 190px;
   padding: 9px 12px;
@@ -661,10 +655,14 @@ main {
 
 .legend > div {
   display: grid;
+  min-width: 0;
 }
 
 .legend span[data-slot] {
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--slot);
+  white-space: nowrap;
 }
 
 .week-total {
@@ -783,6 +781,8 @@ main {
 }
 
 .entry-name {
+  flex: 1 1 auto;
+  min-width: 3.5em;
   overflow: hidden;
   font-weight: 500;
   text-overflow: ellipsis;
@@ -841,10 +841,11 @@ main {
   height: 19px;
 }
 
-/* Gives way before the name does. */
+/* Stays whole; a long app or site name ellipsizes first. */
 .category-chip {
   display: inline-flex;
-  flex: 0 1000 auto;
+  flex: none;
+  max-width: 46%;
   min-width: 34px;
   align-items: center;
   gap: 2px;
