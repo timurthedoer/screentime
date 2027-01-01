@@ -1,6 +1,7 @@
 //! Everything that talks to Windows.
 
 pub mod browser;
+pub mod enforce;
 pub mod foreground;
 pub mod icon;
 pub mod session;

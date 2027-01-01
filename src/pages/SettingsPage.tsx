@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Segmented, Switch } from '../components/controls';
 import { useLocale } from '../i18n';
-import type { Language, Settings, Status } from '../model/types';
+import type { Language, Settings, Status, Theme } from '../model/types';
 
 interface Props {
   status: Status;
@@ -30,6 +30,18 @@ export function SettingsPage({ status, onChange, onDemo, onAutostart }: Props) {
             options={[
               { value: 'ru', label: 'Русский' },
               { value: 'en', label: 'English' },
+            ]}
+          />
+        </Setting>
+        <Setting title={t.theme} hint={t.themeHint}>
+          <Segmented<Theme>
+            label={t.theme}
+            value={settings.theme}
+            onChange={(theme) => onChange({ theme })}
+            options={[
+              { value: 'system', label: t.themeSystem },
+              { value: 'light', label: t.themeLight },
+              { value: 'dark', label: t.themeDark },
             ]}
           />
         </Setting>

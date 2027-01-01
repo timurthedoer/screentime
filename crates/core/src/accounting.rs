@@ -126,6 +126,11 @@ impl<K: Clone + Ord, Tz: TimeZone> Accountant<K, Tz> {
         }
     }
 
+    /// Confirmed time that has not been handed over yet.
+    pub fn snapshot(&self) -> Usage<K> {
+        self.committed.clone()
+    }
+
     /// Hands over everything confirmed since the last call.
     pub fn take(&mut self) -> Usage<K> {
         std::mem::take(&mut self.committed)

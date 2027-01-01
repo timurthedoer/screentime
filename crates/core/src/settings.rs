@@ -10,6 +10,16 @@ pub enum Language {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+pub enum Theme {
+    Light,
+    Dark,
+    /// Follow the Windows appearance setting.
+    #[default]
+    System,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum WeekStart {
     /// Monday in Russian, Sunday in English.
     #[default]
@@ -31,6 +41,7 @@ pub struct Settings {
     pub reduce_motion: bool,
     pub welcome_done: bool,
     pub tray_hint_shown: bool,
+    pub theme: Theme,
 }
 
 impl Default for Settings {
@@ -43,6 +54,7 @@ impl Default for Settings {
             reduce_motion: false,
             welcome_done: false,
             tray_hint_shown: false,
+            theme: Theme::default(),
         }
     }
 }

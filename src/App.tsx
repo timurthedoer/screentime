@@ -1,14 +1,16 @@
-import { ChartColumnStacked, FlaskConical, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { ChartColumnStacked, FlaskConical, Hourglass, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { Switch } from './components/controls';
 import { LocaleContext, localeFor, useLocale } from './i18n';
 import type { Settings, Status } from './model/types';
+import { LimitsPage } from './pages/LimitsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { Statistics } from './pages/Statistics';
+import { applyTheme } from './theme';
 
-type Page = 'statistics' | 'settings';
+type Page = 'statistics' | 'limits' | 'settings';
 
 const SPRING = { type: 'spring', stiffness: 460, damping: 38 } as const;
 
@@ -23,11 +25,21 @@ export function App() {
   const language = status?.settings.language ?? 'ru';
   const locale = useMemo(() => localeFor(language), [language]);
   const reduced = systemReduced || (status?.settings.reduceMotion ?? false);
+  const theme = status?.settings.theme ?? 'system';
 
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dataset.motion = reduced ? 'reduced' : 'full';
   }, [language, reduced]);
+
+  useEffect(() => {
+    applyTheme(theme);
+    if (theme !== 'system') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => applyTheme('system');
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [theme]);
 
   if (!status) return null;
 
@@ -54,6 +66,7 @@ export function App() {
           onChange={change}
           onDemo={(demo) => void setDemo(demo)}
           onAutostart={(enabled) => void setAutostart(enabled)}
+          onStatus={setStatus}
         />
       </MotionConfig>
     </LocaleContext>
@@ -66,13 +79,15 @@ interface LayoutProps {
   onChange: (settings: Partial<Settings>) => void;
   onDemo: (enabled: boolean) => void;
   onAutostart: (enabled: boolean) => void;
+  onStatus: (status: Status) => void;
 }
 
-function Layout({ status, reduced, onChange, onDemo, onAutostart }: LayoutProps) {
+function Layout({ status, reduced, onChange, onDemo, onAutostart, onStatus }: LayoutProps) {
   const { t } = useLocale();
   const [page, setPage] = useState<Page>('statistics');
   const pages = [
     { id: 'statistics' as const, label: t.statistics, Icon: ChartColumnStacked },
+    { id: 'limits' as const, label: t.limits, Icon: Hourglass },
     { id: 'settings' as const, label: t.settings, Icon: SlidersHorizontal },
   ];
 
@@ -151,6 +166,8 @@ function Layout({ status, reduced, onChange, onDemo, onAutostart }: LayoutProps)
                 </AnimatePresence>
                 <Statistics settings={status.settings} demo={status.demo} animated={!reduced} />
               </>
+            ) : page === 'limits' ? (
+              <LimitsPage status={status} onStatus={onStatus} />
             ) : (
               <SettingsPage
                 status={status}
